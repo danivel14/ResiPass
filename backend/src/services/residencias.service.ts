@@ -10,3 +10,14 @@ export async function listarResidencias() {
   if (error) throw new Error(error.message);
   return data;
 }
+
+export async function obtenerResidenciaPorId(id: string) {
+  const { data, error } = await supabase
+    .from('residencias')
+    .select('id, bloque_poligono, numero_casa, telefono_fijo_o_emergencia')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+  return data;
+}
