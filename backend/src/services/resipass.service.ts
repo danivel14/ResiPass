@@ -84,12 +84,34 @@ export async function obtenerResumenAdmin(): Promise<ResumenAdmin> {
   };
 }
 
+async function cargarMapaResidencias(
+  ids: (string | null | undefined)[],
+): Promise<Map<string, { bloque_poligono: string; numero_casa: string }>> {
+  const unicos = Array.from(new Set(ids.filter((id): id is string => Boolean(id))));
+  const mapa = new Map<string, { bloque_poligono: string; numero_casa: string }>();
+  if (unicos.length === 0) return mapa;
+
+  const client = requireSupabase();
+  const { data } = await client
+    .from('residencias')
+    .select('id, bloque_poligono, numero_casa')
+    .in('id', unicos);
+
+  for (const row of data ?? []) {
+    mapa.set(row.id, {
+      bloque_poligono: row.bloque_poligono,
+      numero_casa: row.numero_casa,
+    });
+  }
+  return mapa;
+}
+
 export async function obtenerPerfilResidente(userId: string): Promise<ResidentePerfil> {
   const client = requireSupabase();
   const { data, error } = await client
     .from('usuarios')
     .select(
-      'id, nombre_completo, correo, rol, telefono, telefono_emergencia, placa_vehiculo, residencia_id, activo, actualizado_en, residencias(bloque_poligono, numero_casa)',
+      'id, nombre_completo, correo, rol, telefono, telefono_emergencia, placa_vehiculo, residencia_id, activo, actualizado_en',
     )
     .eq('id', userId)
     .single();
@@ -98,7 +120,9 @@ export async function obtenerPerfilResidente(userId: string): Promise<ResidenteP
     throw new AppError(404, 'Perfil de residente no encontrado');
   }
 
-  const res = unwrapOne(data.residencias as ResidenciaRel);
+  const residenciasMap = await cargarMapaResidencias([data.residencia_id]);
+  const res = data.residencia_id ? residenciasMap.get(data.residencia_id) ?? null : null;
+
   return {
     id: data.id,
     nombre_completo: data.nombre_completo,
@@ -147,7 +171,7 @@ export async function listarResidentes(q?: string): Promise<ResidentePerfil[]> {
   let query = client
     .from('usuarios')
     .select(
-      'id, nombre_completo, correo, rol, telefono, telefono_emergencia, placa_vehiculo, residencia_id, activo, actualizado_en, residencias(bloque_poligono, numero_casa)',
+      'id, nombre_completo, correo, rol, telefono, telefono_emergencia, placa_vehiculo, residencia_id, activo, actualizado_en',
     )
     .eq('rol', 'RESIDENTE')
     .order('actualizado_en', { ascending: false })
@@ -165,8 +189,11 @@ export async function listarResidentes(q?: string): Promise<ResidentePerfil[]> {
   const { data, error } = await query;
   if (error) throw new AppError(500, 'Error al consultar el padrón de residentes');
 
-  return (data ?? []).map((row) => {
-    const res = unwrapOne(row.residencias as ResidenciaRel);
+  const rows = data ?? [];
+  const residenciasMap = await cargarMapaResidencias(rows.map((row) => row.residencia_id));
+
+  return rows.map((row) => {
+    const res = row.residencia_id ? residenciasMap.get(row.residencia_id) ?? null : null;
     return {
       id: row.id,
       nombre_completo: row.nombre_completo,

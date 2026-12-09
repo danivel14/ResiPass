@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
+import OfflineIndicator from './components/OfflineIndicator';
 import RutaProtegida from './components/RutaProtegida';
 import { rutaPorRol } from './lib/roles';
 import Admin from './pages/Admin';
@@ -7,7 +8,6 @@ import Guardia from './pages/Guardia';
 import Login from './pages/Login';
 import Registro from './pages/Registro';
 import Residente from './pages/Residente';
-import OfflineIndicator from './components/OfflineIndicator';
 
 // "/" lleva a cada persona a la pantalla de su rol
 function Inicio() {
@@ -20,6 +20,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <OfflineIndicator />
         <Routes>
           <Route path="/" element={<Inicio />} />
           <Route path="/login" element={<Login />} />
@@ -49,7 +50,6 @@ export default function App() {
             }
           />
           <Route path="*" element={<Navigate to="/" replace />} />
-          <OfflineIndicator />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

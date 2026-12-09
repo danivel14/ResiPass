@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { rutaPorRol } from '../lib/roles';
-import { isSupabaseConfigured } from '../lib/supabase';
 import PWAInstallButton from '../components/PWAInstallButton';
+import { rutaPorRol } from '../lib/roles';
 
 export default function Login() {
   const { usuario, cargando, login } = useAuth();
@@ -67,31 +66,16 @@ export default function Login() {
           {enviando ? 'Entrando...' : 'Entrar'}
         </button>
 
-        <div className="border-t border-slate-200 pt-4 text-center">
+        <div className="space-y-3 border-t border-slate-200 pt-4 text-center">
+          <PWAInstallButton variante="card" mostrarGuiaManual />
           <Link
             to="/registro"
-            className="text-sm font-semibold text-[#167A3C] hover:underline"
+            className="inline-block text-sm font-semibold text-[#167A3C] hover:underline"
           >
             ¿Eres residente nuevo? Solicitar registro
           </Link>
         </div>
-
-        {!isSupabaseConfigured && (
-          <p className="text-center text-xs leading-relaxed text-amber-800">
-            Configura las variables de Supabase en tu archivo <span className="font-mono">.env</span>{' '}
-            para iniciar sesión.
-          </p>
-        )}
       </form>
-      <div className="space-y-3 border-t border-slate-200 pt-4 text-center">
-        <PWAInstallButton variante="card" mostrarGuiaManual />
-          <Link
-            to="/registro"
-            className="inline-block text-sm font-semibold text-[#167A3C] hover:underline"
-            >
-               ¿Eres residente nuevo? Solicitar registro
-          </Link>
-      </div>
     </div>
   );
 }
