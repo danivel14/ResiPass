@@ -1,6 +1,12 @@
-import { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
+import { AppError } from '../utils/validacion';
 
 export function manejarErrores(err: Error, _req: Request, res: Response, _next: NextFunction) {
-  console.error(err);
-  res.status(500).json({ error: 'Error interno del servidor', detalle: err.message });
+  if (err instanceof AppError) {
+    res.status(err.statusCode).json({ error: err.message });
+    return;
+  }
+
+  console.error('[ResiPass Error]', err.message);
+  res.status(500).json({ error: 'Error interno del servidor' });
 }

@@ -1,13 +1,8 @@
-import { NextFunction, Request, Response } from 'express';
-import { supabase } from '../config/supabase';
+import type { NextFunction, Request, Response } from 'express';
+import { requireSupabase } from '../config/supabase';
+import type { Rol, UsuarioAuth } from '../types/resipass';
 
-export type Rol = 'ADMIN' | 'RESIDENTE' | 'GUARDIA';
-
-export type UsuarioAuth = {
-  id: string;
-  nombre_completo: string;
-  rol: Rol;
-};
+export type { Rol, UsuarioAuth };
 
 declare global {
   namespace Express {
@@ -17,7 +12,7 @@ declare global {
   }
 }
 
-// Verifica el token que envia el frontend y carga el perfil (con su rol) desde la tabla usuarios.
+// Verifica el token que envía el frontend y carga el perfil (con su rol) desde la tabla usuarios en Supabase.
 export async function autenticar(req: Request, res: Response, next: NextFunction) {
   try {
     const cabecera = req.headers.authorization ?? '';
@@ -28,35 +23,40 @@ export async function autenticar(req: Request, res: Response, next: NextFunction
       return;
     }
 
-    const { data, error } = await supabase.auth.getUser(token);
+    const client = requireSupabase();
+    const { data, error } = await client.auth.getUser(token);
     if (error || !data.user) {
-      res.status(401).json({ error: 'Token invalido o vencido' });
+      res.status(401).json({ error: 'Token inválido o vencido' });
       return;
     }
 
-    const { data: perfil, error: errorPerfil } = await supabase
+    const { data: perfil, error: errorPerfil } = await client
       .from('usuarios')
-      .select('id, nombre_completo, rol')
+      .select('id, nombre_completo, rol, activo')
       .eq('id', data.user.id)
       .single();
 
-    if (errorPerfil || !perfil) {
-      res.status(403).json({ error: 'El usuario no tiene perfil en ResiPass' });
+    if (errorPerfil || !perfil || perfil.activo === false) {
+      res.status(403).json({ error: 'El usuario no tiene un perfil activo en ResiPass' });
       return;
     }
 
-    req.usuario = perfil as UsuarioAuth;
+    req.usuario = {
+      id: perfil.id,
+      nombre_completo: perfil.nombre_completo,
+      rol: perfil.rol as Rol,
+    };
     next();
   } catch (err) {
     next(err);
   }
 }
 
-// Permite el paso solo a los roles indicados. Siempre va despues de autenticar.
+// Permite el paso solo a los roles indicados. Siempre va después de autenticar.
 export function requerirRol(...roles: Rol[]) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.usuario || !roles.includes(req.usuario.rol)) {
-      res.status(403).json({ error: 'No tienes permiso para esta accion' });
+      res.status(403).json({ error: 'No tienes permiso para esta acción' });
       return;
     }
     next();

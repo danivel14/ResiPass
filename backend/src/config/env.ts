@@ -2,17 +2,38 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-function requerida(nombre: string): string {
-  const valor = process.env[nombre];
-  if (!valor) {
-    throw new Error(`Falta la variable de entorno ${nombre}. Revisa tu archivo .env`);
+const supabaseUrl = process.env.SUPABASE_URL?.trim() ?? '';
+const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY?.trim() ?? '';
+
+const PLACEHOLDER_PATTERNS = [
+  /tu-proyecto/i,
+  /your-project/i,
+  /your[_-]?supabase/i,
+  /placeholder/i,
+  /example\.com/i,
+  /tu-clave/i,
+  /your[_-]?key/i,
+  /changeme/i,
+];
+
+function isRealSupabaseConfig(url: string, key: string): boolean {
+  if (!url || !key) return false;
+  if (PLACEHOLDER_PATTERNS.some((p) => p.test(url) || p.test(key))) {
+    return false;
   }
-  return valor;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
 }
 
 export const env = {
   port: Number(process.env.PORT ?? 3000),
-  corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
-  supabaseUrl: requerida('SUPABASE_URL'),
-  supabaseSecretKey: requerida('SUPABASE_SECRET_KEY'),
+  host: process.env.HOST ?? '0.0.0.0',
+  corsOrigin: process.env.CORS_ORIGIN?.trim() || false,
+  supabaseUrl,
+  supabaseSecretKey,
+  supabaseConfigured: isRealSupabaseConfig(supabaseUrl, supabaseSecretKey),
 };
